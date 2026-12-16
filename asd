@@ -127,13 +127,13 @@ COLS = [...]
 @app.route('/<Bang>/exists', methods=['GET'])
 def <bang>_exists():
     # 1. Lay 2 tham so tu query string
-    a = request.args.get('A', '')
-    b = request.args.get('B', '')
+    a = request.args.get('<CotA>', '')
+    b = request.args.get('<CotB>', '')
 
     # 2. Kiem tra khop chinh xac ca 2 cot tren cung 1 dong
     conn = get_db()
     row = conn.execute(
-        'SELECT 1 FROM <Bang> WHERE A = ? AND B = ?', (a, b)
+        'SELECT 1 FROM <Bang> WHERE <CotA> = ? AND <CotB> = ?', (a, b)
     ).fetchone()
     conn.close()
 
@@ -150,8 +150,7 @@ def search_<bang>():
     # 2. Tim gan dung bang LIKE tren cac cot de yeu cau, sap theo <ID>
     conn = get_db()
     rows = conn.execute(
-        'SELECT * FROM <Bang> WHERE c1 LIKE ? OR c2 LIKE ? ... ORDER BY <ID>',
-        [p] * SO_COT
+        'SELECT * FROM <Bang> WHERE <Cot1> LIKE ? OR <Cot2> LIKE ? ... ORDER BY <ID>', (p, p, p...)
     ).fetchall()
     conn.close()
 
@@ -165,7 +164,7 @@ def search_<bang>():
     # Loc truc tiep tren bang chinh theo khoa ngoai (CourseID / PostID), rong tra []
     conn = get_db()
     rows = conn.execute(
-        'SELECT * FROM <Bang> WHERE <CotLoc> = ? ORDER BY <ID>', (val_id,)
+        'SELECT * FROM <Bang> WHERE <CotLoc> = ? ORDER BY <ID>', (<ThamSoHam>,)
     ).fetchall()
     conn.close()
     return jsonify([dict(r) for r in rows]), 200
@@ -173,7 +172,7 @@ def search_<bang>():
 [DANG 2] 1 bang rieng + CO kiem tra bang cha 404:
     conn = get_db()
     # 1. Kiem tra ban ghi cha ton tai
-    if conn.execute('SELECT 1 FROM <Bang> WHERE <ID> = ?', (item_id,)).fetchone() is None:
+    if conn.execute('SELECT 1 FROM <Bang> WHERE <ID> = ?', (<ThamSoHam>,)).fetchone() is None:
         conn.close()
         return jsonify({'error': '<Bang> not found'}), 404
     # 2. Lay dung cac cot de yeu cau tu bang con
