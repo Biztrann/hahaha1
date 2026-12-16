@@ -1,0 +1,352 @@
+import sqlite3
+from flask import Flask, request, jsonify, render_template_string
+
+# ==============================================================================
+# CÂU 1: KHỞI TẠO WEB VÀ DỮ LIỆU
+# ==============================================================================
+# c) Khởi tạo ứng dụng Flask và chuỗi kết nối tới cơ sở dữ liệu MyDataBase.db
+app = Flask(__name__)
+DATABASE = 'MyDataBase.db'
+
+def get_db_connection():
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+# a) Tạo bảng Book trong cơ sở dữ liệu MyDataBase.db
+def init_db():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS Book (
+            BookID INTEGER PRIMARY KEY AUTOINCREMENT,
+            BookName TEXT,
+            ISBN TEXT,
+            PublisherID INTEGER,
+            CoverImage TEXT,
+            Price INTEGER,
+            CategoryID INTEGER
+        )
+    ''')
+    conn.commit()
+    conn.close()
+
+# b) Thêm đúng 5 bản ghi mẫu vào bảng Book (mọi cột khác BookID đều có giá trị)
+def seed_data():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT COUNT(*) FROM Book')
+    if cursor.fetchone()[0] == 0:
+        sample_books = [
+            ('Lap trinh Python co ban', '978-604-1-00001-1', 1, 'python.jpg', 120000, 1),
+            ('Co so du lieu SQLite', '978-604-1-00002-2', 2, 'sqlite.jpg', 95000, 1),
+            ('Phat trien Web voi Flask', '978-604-1-00003-3', 1, 'flask.jpg', 150000, 2),
+            ('Cau truc du lieu va Giai thuat', '978-604-1-00004-4', 3, 'dsa.jpg', 180000, 2),
+            ('Phan tich thiet ke he thong', '978-604-1-00005-5', 2, 'pttkht.jpg', 135000, 3)
+        ]
+        cursor.executemany('''
+            INSERT INTO Book (BookName, ISBN, PublisherID, CoverImage, Price, CategoryID)
+            VALUES (?, ?, ?, ?, ?, ?)
+        ''', sample_books)
+        conn.commit()
+    conn.close()
+
+# d) Route hiển thị thông tin sinh viên theo định dạng STT_HoVaTen_MaDe
+@app.route('/', methods=['GET'])
+def index():
+    return '01_Nguyen Dinh Tan_TT01'
+
+
+# ==============================================================================
+# CÂU 2: TẠO CÁC API NHẬN VÀ XÓA DỮ LIỆU
+# ==============================================================================
+# a) Đọc toàn bộ dữ liệu từ bảng Book và trả về dạng JSON
+@app.route('/books', methods=['GET'])
+def get_Book():
+    conn = get_db_connection()
+    books = conn.execute('SELECT * FROM Book').fetchall()
+    conn.close()
+    return jsonify([dict(row) for row in books]), 200
+
+# b) Truyền vào BookID của 1 đối tượng Book và xóa bản ghi tương ứng
+@app.route('/books/<int:book_id>', methods=['DELETE'])
+def delete_Book(book_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('DELETE FROM Book WHERE BookID = ?', (book_id,))
+    conn.commit()
+    deleted_count = cursor.rowcount
+    conn.close()
+    if deleted_count == 0:
+        return jsonify({'message': 'Khong tim thay sach de xoa', 'BookID': book_id}), 404
+    return jsonify({'message': 'Xoa thanh cong', 'BookID': book_id}), 200
+
+
+# ==============================================================================
+# CÂU 3: TẠO CÁC API THÊM VÀ CẬP NHẬT DỮ LIỆU
+# ==============================================================================
+# a) Nhận thông tin 1 đối tượng Book, lưu vào CSDL và trả về BookID mới nhất vừa tạo
+@app.route('/books', methods=['POST'])
+def add_Book():
+    data = request.get_json()
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+        INSERT INTO Book (BookName, ISBN, PublisherID, CoverImage, Price, CategoryID)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ''', (
+        data.get('BookName'),
+        data.get('ISBN'),
+        data.get('PublisherID'),
+        data.get('CoverImage'),
+        data.get('Price'),
+        data.get('CategoryID')
+    ))
+    conn.commit()
+    new_id = cursor.lastrowid
+    conn.close()
+    return jsonify({'BookID': new_id}), 201
+
+# b) Nhận BookID và các thông tin mới để cập nhật bản ghi Book tương ứng
+@app.route('/books/<int:book_id>', methods=['PUT'])
+def update_Book(book_id):
+    data = request.get_json()
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+        UPDATE Book
+        SET BookName = ?, ISBN = ?, PublisherID = ?, CoverImage = ?, Price = ?, CategoryID = ?
+        WHERE BookID = ?
+    ''', (
+        data.get('BookName'),
+        data.get('ISBN'),
+        data.get('PublisherID'),
+        data.get('CoverImage'),
+        data.get('Price'),
+        data.get('CategoryID'),
+        book_id
+    ))
+    conn.commit()
+    updated_count = cursor.rowcount
+    conn.close()
+    if updated_count == 0:
+        return jsonify({'message': 'Khong tim thay sach de cap nhat', 'BookID': book_id}), 404
+    return jsonify({'message': 'Cap nhat thanh cong', 'BookID': book_id}), 200
+
+
+# ==============================================================================
+# CÂU 4: TẠO CÁC API NÂNG CAO (CÓ COMMENT CHI TIẾT HOẠT ĐỘNG)
+# ==============================================================================
+# a) Kiểm tra sự tồn tại của Book dựa trên BookName và ISBN
+@app.route('/books/check-exists', methods=['GET', 'POST'])
+def check_book_exists():
+    # Bước 1: Lấy tham số BookName và ISBN từ JSON body (nếu POST) hoặc query string (nếu GET)
+    data = request.get_json(silent=True) or {}
+    book_name = data.get('BookName') or request.args.get('BookName', '')
+    isbn = data.get('ISBN') or request.args.get('ISBN', '')
+
+    # Bước 2: Mở kết nối tới cơ sở dữ liệu SQLite
+    conn = get_db_connection()
+
+    # Bước 3: Truy vấn kiểm tra xem có bản ghi nào khớp đồng thời BookName và ISBN hay không
+    record = conn.execute(
+        'SELECT 1 FROM Book WHERE BookName = ? AND ISBN = ? LIMIT 1',
+        (book_name, isbn)
+    ).fetchone()
+
+    # Bước 4: Đóng kết nối cơ sở dữ liệu để giải phóng tài nguyên
+    conn.close()
+
+    # Bước 5: Trả về kết quả JSON xác nhận trạng thái tồn tại (True/False)
+    return jsonify({'exists': record is not None}), 200
+
+# b) Tìm kiếm gần đúng theo chuỗi từ khóa trên các cột BookName, ISBN, CoverImage
+@app.route('/books/search', methods=['GET'])
+def search_books():
+    # Bước 1: Lấy chuỗi tìm kiếm từ tham số truy vấn 'q' (hoặc 'keyword') trên URL
+    keyword = request.args.get('q') or request.args.get('keyword', '')
+    search_pattern = f'%{keyword}%'
+
+    # Bước 2: Mở kết nối tới cơ sở dữ liệu SQLite
+    conn = get_db_connection()
+
+    # Bước 3: Thực thi câu lệnh SELECT kết hợp toán tử LIKE để tìm kiếm gần đúng trên 3 cột
+    rows = conn.execute('''
+        SELECT * FROM Book
+        WHERE BookName LIKE ? OR ISBN LIKE ? OR CoverImage LIKE ?
+    ''', (search_pattern, search_pattern, search_pattern)).fetchall()
+
+    # Bước 4: Đóng kết nối cơ sở dữ liệu
+    conn.close()
+
+    # Bước 5: Chuyển đổi danh sách bản ghi tìm được sang dạng list dict và trả về JSON
+    return jsonify([dict(row) for row in rows]), 200
+
+# c) Khởi tạo bảng Orders (quan hệ 1-N với Book) và lấy danh sách đơn hàng theo BookID
+def init_orders_table():
+    # Bước 1: Kết nối CSDL và tạo bảng Orders chứa khóa ngoại BookID liên kết tới bảng Book
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS Orders (
+            OrderID INTEGER PRIMARY KEY AUTOINCREMENT,
+            BookID INTEGER,
+            CustomerName TEXT,
+            Quantity INTEGER,
+            OrderDate TEXT,
+            FOREIGN KEY (BookID) REFERENCES Book(BookID)
+        )
+    ''')
+    # Bước 2: Chèn dữ liệu mẫu cho bảng Orders nếu bảng đang trống để phục vụ kiểm thử
+    cursor.execute('SELECT COUNT(*) FROM Orders')
+    if cursor.fetchone()[0] == 0:
+        sample_orders = [
+            (1, 'Tran Van B', 2, '2026-12-01'),
+            (1, 'Le Thi C', 1, '2026-12-05'),
+            (2, 'Pham Van D', 3, '2026-12-10')
+        ]
+        cursor.executemany('''
+            INSERT INTO Orders (BookID, CustomerName, Quantity, OrderDate)
+            VALUES (?, ?, ?, ?)
+        ''', sample_orders)
+    conn.commit()
+    conn.close()
+
+@app.route('/books/<int:book_id>/orders', methods=['GET'])
+def get_orders_by_book(book_id):
+    # Bước 1: Đảm bảo bảng Orders đã được khởi tạo trong CSDL
+    init_orders_table()
+
+    # Bước 2: Mở kết nối tới cơ sở dữ liệu SQLite
+    conn = get_db_connection()
+
+    # Bước 3: Truy vấn toàn bộ đơn hàng thuộc cuốn sách có mã BookID truyền vào
+    orders = conn.execute(
+        'SELECT * FROM Orders WHERE BookID = ?',
+        (book_id,)
+    ).fetchall()
+
+    # Bước 4: Đóng kết nối cơ sở dữ liệu
+    conn.close()
+
+    # Bước 5: Trả về danh sách các đơn hàng của cuốn sách dưới dạng JSON
+    return jsonify([dict(order) for order in orders]), 200
+
+# d) Nhận vào một danh sách (mảng) các cuốn sách và nhập toàn bộ vào cơ sở dữ liệu
+@app.route('/books/bulk', methods=['POST'])
+def add_books_bulk():
+    # Bước 1: Đọc danh sách các đối tượng sách từ JSON body của request
+    books_list = request.get_json()
+    if not isinstance(books_list, list):
+        return jsonify({'error': 'Du lieu dau vao phai la mot danh sach (JSON array)'}), 400
+
+    # Bước 2: Chuẩn bị danh sách tuple dữ liệu tương ứng với các cột trong bảng Book
+    records_to_insert = [
+        (
+            item.get('BookName'),
+            item.get('ISBN'),
+            item.get('PublisherID'),
+            item.get('CoverImage'),
+            item.get('Price'),
+            item.get('CategoryID')
+        )
+        for item in books_list
+    ]
+
+    # Bước 3: Mở kết nối CSDL và thực thi lệnh INSERT hàng loạt bằng executemany
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.executemany('''
+        INSERT INTO Book (BookName, ISBN, PublisherID, CoverImage, Price, CategoryID)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ''', records_to_insert)
+
+    # Bước 4: Lưu thay đổi (commit) và đóng kết nối CSDL
+    conn.commit()
+    inserted_count = cursor.rowcount
+    conn.close()
+
+    # Bước 5: Trả về thông báo JSON kèm số lượng bản ghi đã thêm thành công
+    return jsonify({
+        'message': 'Them danh sach sach thanh cong',
+        'inserted_count': inserted_count
+    }), 201
+
+
+# ==============================================================================
+# CÂU 5: CLIENTWEB (GIAO DIỆN HTML/CSS/JS GỌI DỮ LIỆU TỪ API GET /books)
+# ==============================================================================
+CLIENT_WEB_HTML = '''
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>ClientWeb - Danh sach Sach</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background-color: #f4f6f9; }
+        h2 { color: #333; }
+        button { padding: 8px 16px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; margin-bottom: 15px; }
+        button:hover { background-color: #0056b3; }
+        table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+    </style>
+</head>
+<body>
+    <h2>ClientWeb - Danh sach Sach tu WebAPI</h2>
+    <button onclick="loadBooks()">Tai lai danh sach</button>
+    <table>
+        <thead>
+            <tr>
+                <th>BookID</th>
+                <th>BookName</th>
+                <th>ISBN</th>
+                <th>PublisherID</th>
+                <th>CoverImage</th>
+                <th>Price</th>
+                <th>CategoryID</th>
+            </tr>
+        </thead>
+        <tbody id="bookTableBody"></tbody>
+    </table>
+
+    <script>
+        async function loadBooks() {
+            const response = await fetch('/books');
+            const books = await response.json();
+            const tbody = document.getElementById('bookTableBody');
+            tbody.innerHTML = '';
+            books.forEach(book => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${book.BookID}</td>
+                        <td>${book.BookName}</td>
+                        <td>${book.ISBN}</td>
+                        <td>${book.PublisherID}</td>
+                        <td>${book.CoverImage}</td>
+                        <td>${book.Price}</td>
+                        <td>${book.CategoryID}</td>
+                    </tr>
+                `;
+            });
+        }
+        window.onload = loadBooks;
+    </script>
+</body>
+</html>
+'''
+
+@app.route('/client', methods=['GET'])
+def client_web():
+    return render_template_string(CLIENT_WEB_HTML)
+
+
+# ==============================================================================
+# KHỞI CHẠY CỤC BỘ (KHI NỘP TRÊN CODELAB HÃY GIỮ NGUYÊN PHẦN CỐ ĐỊNH CỦA HỆ THỐNG)
+# ==============================================================================
+if __name__ == '__main__':
+    init_db()
+    seed_data()
+    init_orders_table()
+    app.run(debug=True)
