@@ -54,10 +54,6 @@ CHƯƠNG 2: XỬ LÝ DỮ LIỆU CẢM BIẾN (14 CÂU)
   + 10-bit = 1024 (0–1023)
   + 12-bit = 4096 (0–4095)
 
-4.
-- 6 nhóm đại lượng cần đo của cảm biến: Cơ (vị trí, lực, áp suất), Nhiệt, Điện, Từ, Quang (ánh sáng), Hóa học (khí gas, độ ẩm, pH).
-- Đường cong chuẩn cảm biến (Calibration curve): Đồ thị biểu diễn quan hệ giữa tín hiệu ra và đại lượng đo dùng để hiệu chuẩn cảm biến.
-
 4. Quy trình 6 bước & Giải thuật xử lý dữ liệu
 - Đúng thứ tự 6 bước:
   1. Thu thập dữ liệu
@@ -68,6 +64,10 @@ CHƯƠNG 2: XỬ LÝ DỮ LIỆU CẢM BIẾN (14 CÂU)
   6. Trình bày kết quả
 - Giải thuật tiền xử lý: Lọc nhiễu (bộ lọc trung bình, lọc Kalman), Chuẩn hóa (Normalization), Xử lý dữ liệu thiếu (nội suy).
 - Giải thuật phân tích: Học máy (Decision Tree, Random Forest), Học sâu, Thống kê, Chuỗi thời gian, Xử lý tại biên.
+
+5.
+- 6 nhóm đại lượng cần đo của cảm biến: Cơ (vị trí, lực, áp suất), Nhiệt, Điện, Từ, Quang (ánh sáng), Hóa học (khí gas, độ ẩm, pH).
+- Đường cong chuẩn cảm biến (Calibration curve): Đồ thị biểu diễn quan hệ giữa tín hiệu ra và đại lượng đo dùng để hiệu chuẩn cảm biến.
 
 CHƯƠNG 3: KIẾN TRÚC MẠNG IoT & GIAO THỨC (10 CÂU)
 
