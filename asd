@@ -24,6 +24,11 @@ CHƯƠNG 1: GIỚI THIỆU INTERNET OF THINGS (10 CÂU)
 - Ứng dụng: Nhà thông minh, giao thông/đô thị thông minh, nông nghiệp thông minh, y tế từ xa, tự động hóa công nghiệp (theo dõi năng lượng, tiết kiệm, cảnh báo hỏng hóc).
 - Bảo mật & Độ tin cậy: CIA — Bí mật (mã hóa, xác thực), Toàn vẹn (chống sửa đổi), Sẵn sàng (hoạt động liên tục); rủi ro: bề mặt tấn công lớn, mật khẩu mặc định yếu, kênh truyền không an toàn; giải pháp rớt mạng: lưu đệm (buffer) rồi gửi bù.
 
+4.
+- 8 vấn đề & thách thức của IoT: Tính khả dụng (Availability), Độ tin cậy (Reliability), Tính di động (Mobility), Hiệu suất (Performance), Sự quản lý (Management), Khả năng mở rộng (Scalability), Khả năng tương tác (Interoperability), Bảo mật & Quyền riêng tư (Security & Privacy).
+- So sánh nhanh BLE vs ZigBee (Slide 23): BLE có độ trễ thấp hơn (~2,5 ms vs ~20 ms), dòng đỉnh thấp hơn (~12,5 mA vs ~40 mA), topo Star; ZigBee dùng topo Mesh.
+- Nền tảng đám mây IoT phổ biến: AWS IoT, Microsoft Azure IoT, Google Cloud IoT, ThingSpeak, Blynk.
+
 CHƯƠNG 2: XỬ LÝ DỮ LIỆU CẢM BIẾN (14 CÂU)
 
 1. Cảm biến (Sensor) & Cơ cấu chấp hành (Actuator)
@@ -48,6 +53,10 @@ CHƯƠNG 2: XỬ LÝ DỮ LIỆU CẢM BIẾN (14 CÂU)
   + 8-bit = 256 (0–255)
   + 10-bit = 1024 (0–1023)
   + 12-bit = 4096 (0–4095)
+
+4.
+- 6 nhóm đại lượng cần đo của cảm biến: Cơ (vị trí, lực, áp suất), Nhiệt, Điện, Từ, Quang (ánh sáng), Hóa học (khí gas, độ ẩm, pH).
+- Đường cong chuẩn cảm biến (Calibration curve): Đồ thị biểu diễn quan hệ giữa tín hiệu ra và đại lượng đo dùng để hiệu chuẩn cảm biến.
 
 4. Quy trình 6 bước & Giải thuật xử lý dữ liệu
 - Đúng thứ tự 6 bước:
@@ -89,6 +98,17 @@ CHƯƠNG 3: KIẾN TRÚC MẠNG IoT & GIAO THỨC (10 CÂU)
   + LTE-A: Phiên bản 4G nâng cao theo ITU, truy cập OFDMA / SC-FDMA (Slide 61 ghi tốc độ: 1 Gbps up / 500 Mbps down).
 - Nhóm ảnh hưởng khác: Giao thức bảo mật (DTLS, TLS/SSL, IPsec).
 
+4.
+- Tiêu đề (Header) IPv6: kích thước cố định 40 byte (đơn giản hơn IPv4).
+- 2 hướng định tuyến trong RPL: Upward (từ node lên gốc Root) và Downward (từ Root xuống node).
+- 4 bản tin điều khiển của RPL:
+  + DIS (DODAG Information Solicitation): node mới yêu cầu thông tin DODAG.
+  + DIO (DODAG Information Object): quảng bá cấu trúc DODAG và Rank (xây đường Upward).
+  + DAO (Destination Advertisement Object): gửi thông tin đích lên gốc (xây đường Downward).
+  + DAO-ACK: xác nhận đã nhận DAO.
+- Mô hình 4 lớp (nguồn ITU): 1. Lớp thiết bị → 2. Lớp mạng → 3. Lớp hỗ trợ dịch vụ & ứng dụng → 4. Lớp ứng dụng.
+- 6 thành phần hệ thống IoT (Al-Fuqaha): Định danh (Identification), Cảm biến (Sensing), Truyền thông (Communication), Tính toán (Computation), Dịch vụ (Services), Ngữ nghĩa (Semantics).
+
 CHƯƠNG 4: XÂY DỰNG ỨNG DỤNG IoT — ARDUINO & ESP32 (16 CÂU)
 
 1. Phần cứng Arduino Uno R3, Wemos D1 & ESP32
@@ -113,6 +133,10 @@ CHƯƠNG 4: XÂY DỰNG ỨNG DỤNG IoT — ARDUINO & ESP32 (16 CÂU)
 - Remote IR: Tầm nhìn thẳng (line-of-sight), không xuyên tường, giải mã bằng thư viện IRremote.
 - Relay tải lớn: Cần nguồn điện riêng tránh sụt áp/nhiễu hỏng vi điều khiển.
 - Mạng LAN / Internet: LAN dùng IP tĩnh cùng lớp không trùng, HTTP cổng 80, đóng gói JSON, Arduino gửi dữ liệu đóng vai trò Client; ra Internet cần Router (NAT / Port Forwarding) hoặc Cloud (HTTP/MQTT); mô phỏng bằng Cisco Packet Tracer.
+
+4.
+- Cấu trúc điều khiển Arduino: if, if...else, switch/case, for, while, break, continue, return, goto.
+- Các linh kiện thực hành bổ sung trong slide: LED RGB (3 kênh màu Đỏ–Lục–Lam), Bàn phím ma trận Keypad 4x4, Cảm biến khí gas (MQ-2), Cảm biến lực (FSR).
 
 CÔNG THỨC TÍNH NHANH (ADC / LM35 / HC-SR04 / ARDUINO)
 
